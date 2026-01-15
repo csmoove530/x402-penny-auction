@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "name": "Penny Auction Tickets",
+  "description": "Agent-native penny auctions for scarce concert and sports tickets",
+  "pricing": {
+    "default": {
+      "amount": "10000",
+      "currency": "USDC",
+      "network": "base"
+    }
+  },
+  "recipient": "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0",
+  "endpoints": [
+    {
+      "path": "/api/auctions/*/bid",
+      "method": "POST",
+      "price": "10000",
+      "description": "Place a $0.01 bid on an auction"
+    }
+  ]
+}

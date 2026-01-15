@@ -1,0 +1,101 @@
+// Prisma schema for x402 Penny Auction Server
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Auction represents a penny auction for scarce tickets
+model Auction {
+  id                     String   @id @default(uuid())
+  title                  String
+  description            String
+  venue                  String
+  eventDate              DateTime
+
+  // Ticket details stored as JSON
+  ticketQuantity         Int
+  ticketSection          String
+  ticketRow              String
+  ticketSeats            String // JSON array of seat numbers
+
+  // Auction state
+  status                 String @default("DRAFT") // DRAFT, ACTIVE, ENDED, CANCELLED
+  bidAmountCents         Int           @default(1) // Always $0.01
+  timerDurationSeconds   Int           @default(86400) // 24 hours
+
+  // Timing
+  hardDeadline           DateTime
+  startTime              DateTime
+  currentTimerExpiry     DateTime?
+
+  // Current state
+  currentLeaderId        String?
+  currentLeader          Agent?   @relation("CurrentLeader", fields: [currentLeaderId], references: [id])
+
+  // Stats
+  totalBids              Int      @default(0)
+  totalRevenueCents      Int      @default(0)
+
+  // Winner
+  winnerId               String?
+  winner                 Agent?   @relation("Winner", fields: [winnerId], references: [id])
+
+  // Timestamps
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  // Relations
+  bids                   Bid[]
+
+  @@index([status, hardDeadline])
+  @@index([currentTimerExpiry])
+}
+
+// Bid represents a single $0.01 bid placed by an agent
+model Bid {
+  id                String   @id @default(uuid())
+  auctionId         String
+  auction           Auction  @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+
+  agentId           String
+  agent             Agent    @relation(fields: [agentId], references: [id])
+
+  agentAddress      String   // Wallet/payment address
+  amountCents       Int      @default(1)
+  transactionHash   String   @unique // x402 payment proof
+
+  placedAt          DateTime @default(now())
+  timerExpiryAtBid  DateTime // Timer value when bid was placed
+  isWinningBid      Boolean  @default(false)
+
+  @@index([auctionId, placedAt])
+  @@index([agentId])
+  @@index([transactionHash])
+}
+
+// Agent tracks participants in auctions
+model Agent {
+  id                String   @id @default(uuid())
+  address           String   @unique // Primary payment address
+
+  // Stats
+  totalBidsPlaced   Int      @default(0)
+  totalSpentCents   Int      @default(0)
+  auctionsWon       Int      @default(0)
+
+  // Timestamps
+  firstSeenAt       DateTime @default(now())
+  lastActiveAt      DateTime @updatedAt
+
+  // Relations
+  bids              Bid[]
+  auctionsLeading   Auction[] @relation("CurrentLeader")
+  wonAuctions       Auction[] @relation("Winner")
+
+  @@index([address])
+}
