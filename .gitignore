@@ -8,3 +8,8 @@ coverage/
 .vscode/
 .idea/
 audit-report.json
+
+# local dev databases
+*.db
+*.db-journal
+prisma/dev.db
